@@ -24,7 +24,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "xcp_can.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -34,6 +34,12 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+
+/* Standalone CAN heartbeat, independent of the XCP transport - lets you
+   confirm on a bus monitor that the board is actually transmitting, without
+   needing a working XCP master. */
+#define CAN_TEST_ID       0x555u
+#define CAN_TEST_PERIOD_MS 200u
 
 /* USER CODE END PD */
 
@@ -45,7 +51,10 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+volatile uint32_t blink_period_ms = 1000;
+static uint32_t   last_toggle     = 0;
+static uint32_t   last_can_test   = 0;
+static uint8_t     can_test_counter = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -56,6 +65,29 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+static void SendCanTestFrame(uint8_t counter)
+{
+  FDCAN_TxHeaderTypeDef txHeader = {0};
+  uint8_t txData[8] = {0};
+
+  txHeader.Identifier = CAN_TEST_ID;
+  txHeader.IdType = FDCAN_STANDARD_ID;
+  txHeader.TxFrameType = FDCAN_DATA_FRAME;
+  txHeader.DataLength = FDCAN_DLC_BYTES_8;
+  txHeader.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
+  txHeader.BitRateSwitch = FDCAN_BRS_OFF;
+  txHeader.FDFormat = FDCAN_CLASSIC_CAN;
+  txHeader.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
+  txHeader.MessageMarker = 0;
+
+  txData[0] = counter;
+
+  if (HAL_FDCAN_GetTxFifoFreeLevel(&hfdcan1) > 0)
+  {
+    HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan1, &txHeader, txData);
+  }
+}
 
 /* USER CODE END 0 */
 
@@ -91,7 +123,7 @@ int main(void)
   MX_USART2_UART_Init();
   MX_FDCAN1_Init();
   /* USER CODE BEGIN 2 */
-
+  XcpCan_Init(&hfdcan1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -101,8 +133,17 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    HAL_GPIO_TogglePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin);
-    HAL_Delay(1000);
+    if (HAL_GetTick() - last_toggle >= blink_period_ms)
+    {
+      last_toggle = HAL_GetTick();
+      HAL_GPIO_TogglePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin);
+    }
+
+    if (HAL_GetTick() - last_can_test >= CAN_TEST_PERIOD_MS)
+    {
+      last_can_test = HAL_GetTick();
+      SendCanTestFrame(can_test_counter++);
+    }
   }
   /* USER CODE END 3 */
 }

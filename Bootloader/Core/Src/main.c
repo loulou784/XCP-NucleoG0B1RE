@@ -23,7 +23,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "xcp_can.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -123,6 +123,7 @@ int main(void)
   MX_FDCAN1_Init();
 
   /* USER CODE BEGIN 2 */
+  XcpCan_Init(&hfdcan1);
 
   for (uint32_t i = 0; i < 20; i++) {
     HAL_GPIO_TogglePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin);

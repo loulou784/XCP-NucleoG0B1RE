@@ -1,0 +1,28 @@
+# pyxcp configuration for the XCPBasicExample STM32 XCP-on-CAN slave.
+#
+# This is pyxcp's "legacy" flat config format (any .toml file is read this
+# way). Load it with `-c pyxcp_conf.toml` (see xcp_led_demo.py).
+#
+# NOTE on CAN_ID_MASTER / CAN_ID_SLAVE:
+# pyxcp's legacy loader swaps these two keys for historical reasons
+# (see https://github.com/christoph2/pyxcp/issues/130), so here:
+#   CAN_ID_MASTER -> the ID the *slave* (this STM32) transmits responses on (DTO)
+#   CAN_ID_SLAVE  -> the ID the *slave* (this STM32) listens on for commands (CRO)
+# These must match XCP_CAN_DTO_ID / XCP_CAN_CRO_ID in lib/XcpBasic/xcp_can.h.
+
+TRANSPORT = "CAN"
+CAN_DRIVER = "slcan"
+CHANNEL = "/dev/cu.usbmodemAAA1205834AD1"
+
+# Serial link speed to the SLCAN USB adapter (matches monitor_can.py's default).
+TTY_BAUDRATE = 1000000
+
+# CAN bus bitrate, must match MX_FDCAN1_Init() in Core/Src/main.c.
+BITRATE = 500000
+
+CAN_ID_MASTER = 0x7E0
+CAN_ID_SLAVE = 0x7E1
+
+# Always send full 8 byte CAN frames for commands (kXcpMaxCTO == 8).
+MAX_DLC_REQUIRED = true
+PADDING_VALUE = 0
