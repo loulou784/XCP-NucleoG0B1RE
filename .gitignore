@@ -1,0 +1,40 @@
+# macOS
+.DS_Store
+
+# CMake build directories
+build/
+**/build/
+out/
+**/out/
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CTestTestfile.cmake
+_deps/
+
+# Compiled output
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+*.a
+*.o
+*.d
+
+# IDE / Editor
+.vscode/
+*.swp
+*.swo
+*~
+
+# STM32CubeIDE / CubeMX
+*.launch
+.cproject
+.project
+.settings/
+STM32Make.make
