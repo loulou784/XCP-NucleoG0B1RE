@@ -1,0 +1,54 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Flash & Debug (Bootloader + Application)",
+            "type": "cortex-debug",
+            "request": "launch",
+            "servertype": "openocd",
+            "device": "STM32G0B1RETx",
+            "configFiles": ["${workspaceFolder}/.vscode/openocd.cfg"],
+            "executable": "${workspaceRoot}/build/Debug/Bootloader/Bootloader.elf",
+            "loadFiles": [
+                "${workspaceRoot}/build/Debug/Bootloader/Bootloader.elf",
+                "${workspaceRoot}/build/Debug/Application/Application.elf"
+            ],
+            "postLaunchCommands": [
+                "add-symbol-file \"${workspaceRoot}/build/Debug/Application/Application.elf\""
+            ],
+            "runToEntryPoint": "main",
+            "cwd": "${workspaceRoot}"
+        },
+        {
+            "name": "Attach (Application)",
+            "type": "cortex-debug",
+            "request": "attach",
+            "servertype": "openocd",
+            "device": "STM32G0B1RETx",
+            "configFiles": ["${workspaceFolder}/.vscode/openocd.cfg"],
+            "executable": "${workspaceRoot}/build/Debug/Application/Application.elf",
+            "postLaunchCommands": [
+                "add-symbol-file \"${workspaceRoot}/build/Debug/Bootloader/Bootloader.elf\""
+            ],
+            "cwd": "${workspaceRoot}"
+        },
+        {
+            "name": "Flash Combined Binary",
+            "type": "cortex-debug",
+            "request": "launch",
+            "servertype": "openocd",
+            "device": "STM32G0B1RETx",
+            "configFiles": ["${workspaceFolder}/.vscode/openocd.cfg"],
+            "executable": "${workspaceRoot}/build/Debug/Bootloader/Bootloader.elf",
+            "loadFiles": [
+                "${workspaceRoot}/build/Debug/XCP-NucleoG0B1RE.bin"
+            ],
+            "loadAddress": "0x08000000",
+            "postLaunchCommands": [
+                "add-symbol-file \"${workspaceRoot}/build/Debug/Application/Application.elf\""
+            ],
+            "runToEntryPoint": "main",
+            "cwd": "${workspaceRoot}"
+        }
+    ]
+}

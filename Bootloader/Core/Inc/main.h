@@ -68,6 +68,8 @@ void Error_Handler(void);
 
 /* USER CODE BEGIN Private defines */
 
+#define APP_START_ADDRESS  0x08008000UL  /* Application flash origin */
+
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

@@ -56,12 +56,93 @@ void SystemClock_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+typedef void (*pFunction)(void);
+
+static void JumpToApplication(void)
+{
+  uint32_t app_msp    = *(volatile uint32_t *)(APP_START_ADDRESS);
+  uint32_t app_reset  = *(volatile uint32_t *)(APP_START_ADDRESS + 4U);
+
+  /* De-initialize HAL */
+  HAL_DeInit();
+
+  /* Stop SysTick and clear its pending exception */
+  SysTick->CTRL = 0U;
+  SCB->ICSR |= SCB_ICSR_PENDSTCLR_Msk;
+
+  /* Disable every NVIC interrupt line and clear any pending state.
+   * Do NOT touch PRIMASK so the application can use interrupts
+   * from the very first instruction of its Reset_Handler. */
+  for (uint32_t i = 0U; i < sizeof(NVIC->ICER) / sizeof(NVIC->ICER[0]); i++)
+  {
+    NVIC->ICER[i] = 0xFFFFFFFFUL;
+    NVIC->ICPR[i] = 0xFFFFFFFFUL;
+  }
+
+  /* Relocate the vector table to the application */
+  SCB->VTOR = APP_START_ADDRESS;
+
+  /* Set the application stack pointer and jump */
+  __set_MSP(app_msp);
+  ((pFunction)app_reset)();
+
+  /* Should never reach here */
+  while (1) {}
+}
+
 /* USER CODE END 0 */
 
 /**
   * @brief  The application entry point.
   * @retval int
   */
+int main(void)
+{
+  /* USER CODE BEGIN 1 */
+
+  /* USER CODE END 1 */
+
+  /* MCU Configuration--------------------------------------------------------*/
+
+  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
+  HAL_Init();
+
+  /* USER CODE BEGIN Init */
+
+  /* USER CODE END Init */
+
+  /* Configure the system clock */
+  SystemClock_Config();
+
+  /* USER CODE BEGIN SysInit */
+
+  /* USER CODE END SysInit */
+
+  /* Initialize all configured peripherals */
+  MX_GPIO_Init();
+  MX_FDCAN1_Init();
+
+  /* USER CODE BEGIN 2 */
+
+  for (uint32_t i = 0; i < 20; i++) {
+    HAL_GPIO_TogglePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin);
+    HAL_Delay(50);
+  }
+
+  JumpToApplication();
+
+  /* USER CODE END 2 */
+
+  /* Infinite loop */
+  /* USER CODE BEGIN WHILE */
+  while (1)
+  {
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
+  }
+  /* USER CODE END 3 */
+}
 
 /**
   * @brief System Clock Configuration
