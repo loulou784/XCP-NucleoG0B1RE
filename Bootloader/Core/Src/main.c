@@ -185,6 +185,7 @@ int main(void)
   MX_FDCAN1_Init();
 
   /* USER CODE BEGIN 2 */
+  MX_CRC_Init();
   XcpCan_Init(&hfdcan1);
 
   {
