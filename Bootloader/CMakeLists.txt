@@ -48,6 +48,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/../lib/XcpBasic/XcpBasic.c
     ${CMAKE_SOURCE_DIR}/../lib/XcpBasic/xcp_can.c
     ${CMAKE_SOURCE_DIR}/../lib/XcpBasic/xcp_par.c
+    Core/Src/xcp_flash.c
+    Core/Src/crc32.c
 )
 
 # Add include paths
@@ -59,6 +61,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+    XCP_ENABLE_PROGRAM
 )
 
 # Remove wrong libob.a library dependency when using cpp files

@@ -60,8 +60,12 @@ typedef signed long    vsint32;
    (e.g. the LED state). UPLOAD/SHORT_UPLOAD are always available. */
 #define XCP_ENABLE_CALIBRATION
 
-/* Not available in the XCP Basic driver, kept disabled explicitly */
-#define XCP_DISABLE_PROGRAM
+/* Flash programming (CC_PROGRAM_START/CLEAR/PROGRAM/RESET) is opted into
+   per-project via the XCP_ENABLE_PROGRAM compile definition (set only in
+   Bootloader/CMakeLists.txt) rather than here, since only the Bootloader
+   implements the backing ApplXcpProgram* hooks (see Bootloader/Core/Src/
+   xcp_flash.c) - the Application must never accept a reflash while running
+   normally. */
 
 /* Page switching, checksum, seed & key: not needed for this demo */
 #define XCP_DISABLE_CALIBRATION_PAGE

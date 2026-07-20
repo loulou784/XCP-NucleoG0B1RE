@@ -1853,6 +1853,9 @@ void XcpCommand( const vuint32* pCommand )
 #if defined ( XCP_ENABLE_DAQ )
     CRM_CONNECT_RESOURCE |= (vuint8)RM_DAQ;       /* Data Acquisition */
 #endif
+#if defined ( XCP_ENABLE_PROGRAM )
+    CRM_CONNECT_RESOURCE |= (vuint8)RM_PGM;       /* Flash Programming */
+#endif
 
     CRM_CONNECT_COMM_BASIC = 0;
 #if defined ( XCP_ENABLE_COMM_MODE_INFO )
@@ -3192,12 +3195,89 @@ void XcpCommand( const vuint32* pCommand )
 #endif /* XCP_ENABLE_DAQ */
 
 
-          /* Flash Programming Kernel Download */
+#if defined ( XCP_ENABLE_PROGRAM )
 
- 
-           /* Flash Programming direct and Kernel */
-      
-          /* Flash Programming  */
+          case CC_PROGRAM_START:
+            {
+              CheckResourceProtection( RM_PGM ) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+
+              err = ApplXcpProgramStart();
+              if (err==(vuint8)XCP_CMD_DENIED)
+              {
+                error(CRC_ACCESS_DENIED) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+              }
+
+              xcp.CrmLen = CRM_PROGRAM_START_LEN;
+              CRM_PROGRAM_COMM_MODE_PGM = 0;               /* no block/interleaved mode */
+              CRM_PROGRAM_MAX_CTO_PGM = (vuint8)kXcpMaxCTO;
+              CRM_PROGRAM_MAX_BS_PGM = 1;                  /* one CTO per response */
+              CRM_PROGRAM_MIN_ST_PGM = 0;
+              CRM_PROGRAM_QUEUE_SIZE_PGM = 0;
+            }
+            break;
+
+          case CC_PROGRAM_CLEAR:
+            {
+              CheckResourceProtection( RM_PGM ) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+
+              if (CRO_PROGRAM_CLEAR_MODE != 0) /* only absolute access mode is supported */
+              {
+                error(CRC_OUT_OF_RANGE) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+              }
+
+              err = ApplXcpProgramClear(xcp.Mta, CRO_PROGRAM_CLEAR_SIZE);
+              if (err==(vuint8)XCP_CMD_DENIED)
+              {
+                error(CRC_ACCESS_DENIED) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+              }
+              if (err==(vuint8)XCP_CMD_SYNTAX)
+              {
+                error(CRC_OUT_OF_RANGE) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+              }
+
+              xcp.CrmLen = CRM_PROGRAM_CLEAR_LEN;
+            }
+            break;
+
+          case CC_PROGRAM:
+            {
+              vuint8 size = CRO_PROGRAM_SIZE;
+
+              CheckResourceProtection( RM_PGM ) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+
+              if (size>CRO_PROGRAM_MAX_SIZE)
+              {
+                error(CRC_OUT_OF_RANGE) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+              }
+
+              err = ApplXcpProgram(xcp.Mta, size, CRO_PROGRAM_DATA);
+              xcp.Mta += size; /* PRQA S 0488 */ /* MD_Xcp_0488 */
+              if (err==(vuint8)XCP_CMD_DENIED)
+              {
+                error(CRC_WRITE_PROTECTED) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+              }
+              if (err==(vuint8)XCP_CMD_SYNTAX)
+              {
+                error(CRC_CMD_SYNTAX) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+              }
+
+              xcp.CrmLen = CRM_PROGRAM_LEN;
+            }
+            break;
+
+          case CC_PROGRAM_RESET:
+            {
+              CheckResourceProtection( RM_PGM ) /* PRQA S 2001 */ /* MD_Xcp_2001 */
+
+              xcp.CrmLen = CRM_PROGRAM_RESET_LEN;
+
+              /* Response is sent normally; the actual reset is deferred by
+                 the application until that response has been transmitted. */
+              ApplXcpProgramReset();
+            }
+            break;
+
+#endif /* XCP_ENABLE_PROGRAM */
 
 
 #if defined ( XCP_ENABLE_USER_COMMAND ) 

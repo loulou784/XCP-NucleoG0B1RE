@@ -147,6 +147,18 @@ SECTIONS
     . = ALIGN(4);
   } >FLASH
 
+  /* RAM word shared with the Bootloader to request "stay in bootloader on
+     next reset" (see lib/XcpBasic/boot_handoff.h). NOLOAD and pinned at the
+     very start of RAM so it is excluded from the .data copy / .bss zero-fill
+     startup loops below and its content survives a warm reset. Both
+     STM32G0B1XX_FLASH.ld files must define this identically. */
+  .boot_flag (NOLOAD) :
+  {
+    . = ORIGIN(RAM);
+    KEEP(*(.boot_flag))
+    . = ORIGIN(RAM) + 4;
+  } >RAM AT>FLASH
+
   /* used by the startup to initialize data */
   _sidata = LOADADDR(.data);
 
@@ -186,6 +198,22 @@ SECTIONS
   PROVIDE( __data_source = LOADADDR(.data) );
   PROVIDE( __data_source_end = __tdata_source_end );
   PROVIDE( __data_source_size = __data_source_end - __data_source );
+
+  /* [length][crc32] trailer the Bootloader validates before jumping here
+     (see lib/XcpBasic/boot_handoff.h and Core/Src/app_trailer.c). Pinned at
+     a fixed address so the Bootloader always knows where to find it; the
+     8 placeholder bytes reserved here get overwritten with the real values
+     by a POST_BUILD step in CMakeLists.txt every time this target links, so
+     they're always present and up to date after any build. Must be the
+     last FLASH-consuming section in this script (placed after .tdata, the
+     last one before it) - LMA addresses of any subsequent section would
+     otherwise continue from all the way up here instead of the actual end
+     of code/data. */
+  .app_trailer (ORIGIN(FLASH) + LENGTH(FLASH) - 8) :
+  {
+    KEEP(*(.app_trailer))
+  } >FLASH
+
   /* Uninitialized data section */
   .tbss (NOLOAD) : ALIGN(4)
   {

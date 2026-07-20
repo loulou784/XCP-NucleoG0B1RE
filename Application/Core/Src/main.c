@@ -25,6 +25,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "xcp_can.h"
+#include "xcp_user.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -144,6 +145,8 @@ int main(void)
       last_can_test = HAL_GetTick();
       SendCanTestFrame(can_test_counter++);
     }
+
+    XcpUser_Poll();
   }
   /* USER CODE END 3 */
 }

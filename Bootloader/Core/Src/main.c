@@ -24,6 +24,9 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "xcp_can.h"
+#include "boot_handoff.h"
+#include "crc32.h"
+#include "xcp_flash.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -90,6 +93,64 @@ static void JumpToApplication(void)
   while (1) {}
 }
 
+/* Reads the [length][crc32] trailer at the end of the app partition and
+   recomputes the CRC over exactly that many bytes. A never-flashed
+   (all-0xFF) or corrupt/partial image fails closed, so the bootloader never
+   jumps into it - see lib/XcpBasic/boot_handoff.h for the layout. */
+static int AppCrc_Validate(void)
+{
+  uint32_t length = *(volatile uint32_t *)APP_TRAILER_LENGTH_ADDR;
+  uint32_t storedCrc = *(volatile uint32_t *)APP_TRAILER_CRC_ADDR;
+  uint32_t maxLength = APP_TRAILER_LENGTH_ADDR - APP_START_ADDRESS;
+
+  if ((length == 0xFFFFFFFFUL) || (length > maxLength))
+  {
+    return 0;
+  }
+
+  return Crc32_Compute((const void *)APP_START_ADDRESS, length) == storedCrc;
+}
+
+/* Non-blocking double-blink repeating on LED_GREEN: the visual signal that
+   the bootloader is resident with no application running. Polled from the
+   main loop alongside XcpFlash_Poll() so it never blocks XCP/reset
+   handling. */
+typedef struct
+{
+  uint32_t durationMs;
+  uint8_t  ledOn;
+} BlinkStep;
+
+static const BlinkStep BOOTLOADER_BLINK[] = {
+  {150U, 1U}, /* blink 1 on */
+  {150U, 0U}, /* blink 1 off */
+  {150U, 1U}, /* blink 2 on */
+  {150U, 0U}, /* blink 2 off */
+  {900U, 0U}, /* pause before repeating */
+};
+#define BLINK_STEP_COUNT (sizeof(BOOTLOADER_BLINK) / sizeof(BOOTLOADER_BLINK[0]))
+
+static uint32_t s_blinkStepStart;
+static uint8_t  s_blinkStepIndex;
+
+static void BootBlink_Start(void)
+{
+  s_blinkStepIndex = 0U;
+  s_blinkStepStart = HAL_GetTick();
+  HAL_GPIO_WritePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin, GPIO_PIN_SET);
+}
+
+static void BootBlink_Poll(void)
+{
+  if ((HAL_GetTick() - s_blinkStepStart) >= BOOTLOADER_BLINK[s_blinkStepIndex].durationMs)
+  {
+    s_blinkStepIndex = (uint8_t)((s_blinkStepIndex + 1U) % BLINK_STEP_COUNT);
+    s_blinkStepStart = HAL_GetTick();
+    HAL_GPIO_WritePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin,
+                       BOOTLOADER_BLINK[s_blinkStepIndex].ledOn ? GPIO_PIN_SET : GPIO_PIN_RESET);
+  }
+}
+
 /* USER CODE END 0 */
 
 /**
@@ -125,12 +186,19 @@ int main(void)
   /* USER CODE BEGIN 2 */
   XcpCan_Init(&hfdcan1);
 
-  for (uint32_t i = 0; i < 20; i++) {
-    HAL_GPIO_TogglePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin);
-    HAL_Delay(50);
-  }
+  {
+    int enterRequested = BootFlag_IsSet();
+    BootFlag_Clear(); /* consume it so a later warm reset doesn't loop */
 
-  JumpToApplication();
+    if (!enterRequested && AppCrc_Validate())
+    {
+      JumpToApplication();
+    }
+    /* Else: no valid/requested application to run - stay resident, LED
+       double-blinking on loop so it's visually obvious, while XCP (already
+       up via XcpCan_Init above) accepts a reflash. */
+    BootBlink_Start();
+  }
 
   /* USER CODE END 2 */
 
@@ -141,6 +209,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    XcpFlash_Poll();
+    BootBlink_Poll();
   }
   /* USER CODE END 3 */
 }

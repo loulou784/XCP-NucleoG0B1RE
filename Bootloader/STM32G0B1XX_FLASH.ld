@@ -147,6 +147,18 @@ SECTIONS
     . = ALIGN(4);
   } >FLASH
 
+  /* RAM word shared with the Application to request "stay in bootloader on
+     next reset" (see lib/XcpBasic/boot_handoff.h). NOLOAD and pinned at the
+     very start of RAM so it is excluded from the .data copy / .bss zero-fill
+     startup loops below and its content survives a warm reset. Both
+     STM32G0B1XX_FLASH.ld files must define this identically. */
+  .boot_flag (NOLOAD) :
+  {
+    . = ORIGIN(RAM);
+    KEEP(*(.boot_flag))
+    . = ORIGIN(RAM) + 4;
+  } >RAM AT>FLASH
+
   /* used by the startup to initialize data */
   _sidata = LOADADDR(.data);
 

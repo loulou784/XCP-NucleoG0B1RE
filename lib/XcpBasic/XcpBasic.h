@@ -1932,6 +1932,16 @@ extern vuint8 ApplXcpCalibrationWrite(MTABYTEPTR addr, vuint8 size, const BYTEPT
 extern vuint8 ApplXcpCalibrationRead(MTABYTEPTR addr, vuint8 size, BYTEPTR data);
 #endif
 
+/* Flash programming, application-supplied (see CC_PROGRAM_* in XcpCommand).
+   Return values: XCP_CMD_OK, XCP_CMD_DENIED (address/size out of range or
+   locked) or XCP_CMD_SYNTAX (e.g. non-contiguous CC_PROGRAM address). */
+#if defined ( XCP_ENABLE_PROGRAM )
+extern vuint8 ApplXcpProgramStart(void);
+extern vuint8 ApplXcpProgramClear(MTABYTEPTR addr, vuint32 size);
+extern vuint8 ApplXcpProgram(MTABYTEPTR addr, vuint8 size, const BYTEPTR data);
+extern void   ApplXcpProgramReset(void);
+#endif
+
 /* Application specific initialization function (called by XcpInit() ). */
 #if defined ( ApplXcpInit )
 #else
