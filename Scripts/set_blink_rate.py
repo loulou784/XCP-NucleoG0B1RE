@@ -18,7 +18,7 @@ from pyxcp.master import Master
 logging.getLogger("pyxcp").setLevel(logging.ERROR)
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-ELF_PATH   = os.path.join(SCRIPT_DIR, "..", "build", "Debug", "Application", "Application.elf")
+ELF_PATH   = os.path.join(SCRIPT_DIR, "..", "build", "Application", "Application.elf")
 SYMBOL     = "blink_period_ms"
 
 

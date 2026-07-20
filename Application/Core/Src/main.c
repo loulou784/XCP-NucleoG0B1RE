@@ -52,7 +52,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-volatile uint32_t blink_period_ms = 1000;
+volatile uint32_t blink_period_ms = 100;
 static uint32_t   last_toggle     = 0;
 static uint32_t   last_can_test   = 0;
 static uint8_t     can_test_counter = 0;

@@ -25,7 +25,7 @@ from pyxcp.master import Master
 logging.getLogger("pyxcp").setLevel(logging.ERROR)
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_BIN_PATH = os.path.join(SCRIPT_DIR, "..", "build", "Debug", "Application.bin")
+DEFAULT_BIN_PATH = os.path.join(SCRIPT_DIR, "..", "build", "Application.bin")
 
 # Must match lib/XcpBasic/boot_handoff.h.
 APP_START_ADDRESS = 0x08008000
